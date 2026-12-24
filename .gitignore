@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+*.db
+*.sqlite3
+
+# Local archives & generated temp outputs
+data/twiggy_genie_v1.zip
+evals/latest_raw.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
