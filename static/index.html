@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — Food Ordering over MCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="brand-row modal-brand">
+        <span class="brand-mark">T</span>
+        <div>
+          <h2>Twiggy Genie</h2>
+          <p class="muted">Safe, MCP-powered food ordering across 6 Indian cities</p>
+        </div>
+      </div>
+
+      <div class="tab-row">
+        <button type="button" class="tab-btn active" data-auth-tab="login">Log in</button>
+        <button type="button" class="tab-btn" data-auth-tab="signup">Sign up</button>
+      </div>
+
+      <form id="login-form" class="stack">
+        <label>Email
+          <input type="email" id="login-email" required placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" required placeholder="••••••••" />
+        </label>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary">Log in</button>
+      </form>
+
+      <form id="signup-form" class="stack hidden">
+        <div class="grid-2">
+          <label>Name
+            <input type="text" id="su-name" required placeholder="Aarav" />
+          </label>
+          <label>City
+            <select id="su-city">
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Hyderabad">Hyderabad</option>
+              <option value="Chennai">Chennai</option>
+              <option value="Pune">Pune</option>
+            </select>
+          </label>
+        </div>
+        <label>Email
+          <input type="email" id="su-email" required placeholder="aarav@example.com" />
+        </label>
+        <label>Password (min 6 chars)
+          <input type="password" id="su-password" required minlength="6" placeholder="••••••" />
+        </label>
+        <div class="grid-2">
+          <label>Diet
+            <select id="su-diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select>
+          </label>
+          <label>Default budget (₹)
+            <input type="number" id="su-budget" value="500" min="50" max="50000" />
+          </label>
+        </div>
+        <label>Delivery address
+          <input type="text" id="su-address" placeholder="Leave blank for city center" />
+        </label>
+        <fieldset class="chip-fieldset">
+          <legend>Allergens to block</legend>
+          <div id="su-allergens" class="checkbox-grid">
+            <label><input type="checkbox" value="peanut" /> Peanut</label>
+            <label><input type="checkbox" value="dairy" /> Dairy</label>
+            <label><input type="checkbox" value="gluten" /> Gluten</label>
+            <label><input type="checkbox" value="egg" /> Egg</label>
+            <label><input type="checkbox" value="soy" /> Soy</label>
+            <label><input type="checkbox" value="shellfish" /> Shellfish</label>
+            <label><input type="checkbox" value="tree_nut" /> Tree nut</label>
+          </div>
+        </fieldset>
+        <div id="signup-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary">Create account</button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+      <button type="button" id="demo-btn" class="btn btn-ghost full-width">
+        Try instantly with a guest profile
+      </button>
+    </div>
+  </div>
+
+  <!-- Profile Drawer Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Profile &amp; Safety Guardrails</h3>
+        <button type="button" id="close-profile" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <form id="profile-form" class="stack">
+        <div class="grid-2">
+          <label>Name
+            <input type="text" id="pf-name" required />
+          </label>
+          <label>City
+            <select id="pf-city">
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Hyderabad">Hyderabad</option>
+              <option value="Chennai">Chennai</option>
+              <option value="Pune">Pune</option>
+            </select>
+          </label>
+        </div>
+        <label>Saved delivery address
+          <input type="text" id="pf-address" required />
+        </label>
+        <div class="grid-2">
+          <label>Diet
+            <select id="pf-diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select>
+          </label>
+          <label>Default budget (₹)
+            <input type="number" id="pf-budget" min="50" max="50000" />
+          </label>
+        </div>
+        <fieldset class="chip-fieldset">
+          <legend>Allergens to block</legend>
+          <div id="pf-allergens" class="checkbox-grid">
+            <label><input type="checkbox" value="peanut" /> Peanut</label>
+            <label><input type="checkbox" value="dairy" /> Dairy</label>
+            <label><input type="checkbox" value="gluten" /> Gluten</label>
+            <label><input type="checkbox" value="egg" /> Egg</label>
+            <label><input type="checkbox" value="soy" /> Soy</label>
+            <label><input type="checkbox" value="shellfish" /> Shellfish</label>
+            <label><input type="checkbox" value="tree_nut" /> Tree nut</label>
+          </div>
+        </fieldset>
+        <div class="mcp-token-box">
+          <div class="muted small">Your MCP bearer token (use at <code>/mcp</code>)</div>
+          <div class="token-row">
+            <code id="pf-token">••••</code>
+            <button type="button" id="copy-token" class="btn btn-sm">Copy</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="logout-btn" class="btn btn-ghost">Log out</button>
+          <button type="submit" class="btn btn-primary">Save profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <span class="brand-mark">T</span>
+        <div>
+          <span class="brand-name">Twiggy <span class="accent">Genie</span></span>
+          <span class="brand-sub" id="greeting-sub">Ready to order</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="profile-pills" class="pill-row"></div>
+        <button type="button" id="open-profile" class="btn btn-sm btn-outline">Profile</button>
+        <button type="button" id="clear-chat" class="btn btn-sm btn-ghost">New chat</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Chat Column -->
+      <section class="chat-panel">
+        <div id="chat-messages" class="chat-messages">
+          <div id="empty-state" class="empty-state">
+            <h1>What are you craving today?</h1>
+            <p class="muted">
+              Ask in plain English or Hinglish. Genie checks diet, allergens, budget, ETA, and asks before placing every order.
+            </p>
+            <div class="starter-grid">
+              <button type="button" class="starter-chip" data-prompt="Order something spicy under ₹300 that arrives in 30 minutes">
+                Spicy under ₹300 · ≤30 min
+              </button>
+              <button type="button" class="starter-chip" data-prompt="Bhai koi light dinner suggest kar under 250">
+                Hinglish: light dinner ≤ ₹250
+              </button>
+              <button type="button" class="starter-chip" data-prompt="Show me top-rated open restaurants near me">
+                Top-rated open spots
+              </button>
+              <button type="button" class="starter-chip" data-prompt="Order 10 dishes for the office party">
+                Test ₹2,000+ double confirm
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="composer">
+          <button type="button" id="mic-btn" class="icon-btn mic-btn" title="Voice input (speech to text)" aria-label="Voice input">
+            🎤
+          </button>
+          <input
+            type="text"
+            id="chat-input"
+            placeholder="e.g. 'something spicy under ₹300, no peanuts' or 'make it two'"
+            autocomplete="off"
+          />
+          <button type="button" id="tts-toggle" class="icon-btn" title="Toggle voice replies" aria-label="Toggle voice replies">
+            🔇
+          </button>
+          <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+        </form>
+      </section>
+
+      <!-- Live Cart & Order Panel -->
+      <aside class="side-panel">
+        <section class="card">
+          <div class="card-header">
+            <h3>Live Cart</h3>
+            <span id="cart-badge" class="badge">0 items</span>
+          </div>
+          <div id="cart-body" class="cart-body">
+            <p class="muted small">Your cart is empty. Ask Genie or add dishes from chat.</p>
+          </div>
+          <div id="cart-footer" class="cart-footer hidden">
+            <div class="summary-line">
+              <span>Subtotal</span>
+              <strong id="cart-subtotal">₹0</strong>
+            </div>
+            <div class="summary-line small muted">
+              <span>Delivery (Genie launch)</span>
+              <span>Free</span>
+            </div>
+            <div class="summary-line small muted">
+              <span>ETA &amp; Address</span>
+              <span id="cart-eta">—</span>
+            </div>
+            <div id="cart-warning" class="warn-box hidden"></div>
+            <div class="cart-actions">
+              <button type="button" id="clear-cart-btn" class="btn btn-sm btn-ghost">Clear</button>
+              <button type="button" id="preview-btn" class="btn btn-sm btn-primary">Preview order</button>
+            </div>
+          </div>
+          <div id="confirm-box" class="confirm-box hidden">
+            <div class="small" id="confirm-text"></div>
+            <label id="hv-confirm-row" class="hv-check hidden">
+              <input type="checkbox" id="hv-checkbox" />
+              I confirm placing this order above ₹2,000
+            </label>
+            <div class="cart-actions">
+              <button type="button" id="cancel-confirm-btn" class="btn btn-sm btn-ghost">Back</button>
+              <button type="button" id="place-order-btn" class="btn btn-sm btn-success">Confirm &amp; Place</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h3>Orders &amp; Live Tracking</h3>
+            <button type="button" id="refresh-orders" class="btn btn-xs btn-ghost">Refresh</button>
+          </div>
+          <div id="orders-body" class="orders-body">
+            <p class="muted small">No orders yet.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
