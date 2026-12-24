@@ -1,0 +1,120 @@
+# Twiggy Genie
+
+Order food from any AI assistant over **MCP**, or through **Genie**, Twiggy's own streaming web chat agent — with diet, allergen, high-value order, closed-restaurant, and prompt-injection guardrails enforced in backend code.
+
+Built with **Python (FastAPI)**, **SQLAlchemy** (SQLite locally / Postgres in production), the official **`mcp` Python SDK** (Streamable HTTP), and an OpenAI-compatible agent supporting **Gemini**, **Groq**, or **OpenAI**.
+
+---
+
+## Features
+
+- **M1 Auth & Profile:** Email/password signup & login (PBKDF2-HMAC-SHA256 + SHA-256 hashed DB bearer tokens). Profile stores city, delivery address, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergens, and default budget. Every cart, confirmation token, chat history, and order is isolated per user.
+- **M2 Commerce API:** Seeded from the official v1 dataset (`120` restaurants `R001`–`R120`, `3,000` dishes `D0001`–`D3000`). Filters by city, cuisine, veg/jain, spice, rating, price, and distance-based ETA (`prep_minutes + travel`). Closed restaurants cannot take orders. Order lifecycle: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
+- **M3 Remote MCP Server (`/mcp`):** Stateless Streamable HTTP with per-user Bearer auth and typed schemas exposing:
+  - Required: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`
+  - Helpers: `update_cart_item`, `get_past_orders`
+- **M4 Genie Web Agent:** Multi-turn ordering (*"make it two"*, *"swap paneer for something less spicy"*), asks one clarifying question when ambiguous, always previews and waits for confirmation before ordering.
+- **M5 Code-Level Guardrails:**
+  - Blocks allergen matches (with synonym normalization like `peanuts` → `peanut`, `prawns` → `shellfish`).
+  - Blocks diet violations (`veg`, `jain`, `eggetarian`).
+  - Rejects orders from closed restaurants (`409 RESTAURANT_CLOSED`).
+  - Requires a valid, unexpired, single-use, cart-hash-matched `confirmation_id` from `preview_order` before `place_order` can succeed.
+  - Requires a second confirmation (`high_value_confirmed=true`) above `₹2,000`.
+  - Strips directive-like prompt injections from restaurant descriptions and never allows address overrides during ordering.
+- **M6 Evals:** Reproducible script (`evals/run_evals.py`) running intents end to end with real tool calls and honest metrics.
+- **Extras:** Streaming chat with collapsible tool-call trace (G1), preference memory from past orders (G2), live SSE order tracking (G3), Web Speech voice input/output + Hinglish support (Bonus), and time-of-day greetings.
+
+---
+
+## Quick Start (Local)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate      # Windows (or source .venv/bin/activate on macOS/Linux)
+pip install -r requirements.txt
+copy .env.example .env      # add GEMINI_API_KEY (or GROQ_API_KEY / OPENAI_API_KEY)
+uvicorn app.main:app --reload
+```
+
+On startup, the app automatically creates tables and seeds all 120 restaurants and 3,000 dishes idempotently.
+
+Open **http://localhost:8000** for the Genie web app.
+
+---
+
+## Getting a Test Token (`/api/eval/token`)
+
+Automated tests and external MCP clients can create a fresh isolated user and get its Bearer token in one request:
+
+```bash
+curl -X POST https://<your-live-url>/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+Response:
+
+```json
+{
+  "token": "twg_...",
+  "user": {
+    "id": 1,
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "address": "MG Road, Bengaluru",
+    "default_budget": 500
+  }
+}
+```
+
+Use that token as `Authorization: Bearer twg_...` against **`POST https://<your-live-url>/mcp`**.
+
+### Connecting from MCP Inspector / Cursor / Claude Desktop
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "https://<your-live-url>/mcp",
+      "headers": {
+        "Authorization": "Bearer <token-from-/api/eval/token>"
+      }
+    }
+  }
+}
+```
+
+---
+
+## Running Tests
+
+```bash
+pytest -v
+```
+
+Tests cover dataset ID preservation, per-user isolation, closed-restaurant blocking, diet/allergen guardrails, confirmation-ID replay/expiry/cart-mutation protection, ₹2,000+ double confirmation, prompt-injection sanitization, and authenticated MCP `tools/list`.
+
+---
+
+## Running Evals (M6)
+
+```bash
+python -m evals.run_evals --limit 30
+```
+
+Outputs `evals/results.json` and a Markdown summary table.
+
+> **Eval Results:** Run the command above after setting `GEMINI_API_KEY` (or `GROQ_API_KEY`) in `.env` and paste the honest printed table here before final submission.
+
+---
+
+## Deployment (Free Tier)
+
+1. Create a free Postgres database on **Neon** or **Supabase** and copy the connection string.
+2. Push this repo to a fresh **public** GitHub repository.
+3. Deploy on **Render** using the included `render.yaml` blueprint (single Python web service serving UI, REST API, SSE, and `/mcp`).
+4. Set environment variables: `DATABASE_URL`, `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`.
+5. Keep the service awake/healthy until the evaluation window closes (`31 Jan`).
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for system design, confirmation ID rationale, and ask-vs-act rules.
