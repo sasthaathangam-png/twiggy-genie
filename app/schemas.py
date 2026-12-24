@@ -1,0 +1,61 @@
+"""Pydantic request/response schemas for REST endpoints."""
+
+from pydantic import BaseModel, Field
+
+
+class SignupRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=6, max_length=128)
+    name: str = Field(..., min_length=1, max_length=120)
+    diet: str = "veg"
+    allergens: list[str] = Field(default_factory=list)
+    city: str = "Bengaluru"
+    address: str | None = None
+    default_budget: int = Field(default=500, ge=50, le=50000)
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: str | None = None
+    diet: str | None = None
+    allergens: list[str] | None = None
+    city: str | None = None
+    address: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    default_budget: int | None = Field(default=None, ge=50, le=50000)
+
+
+class EvalTokenRequest(BaseModel):
+    diet: str = "veg"
+    allergens: list[str] = Field(default_factory=list)
+    city: str = "Bengaluru"
+    budget: int = Field(default=500, ge=50, le=50000)
+
+
+class CartAddRequest(BaseModel):
+    dish_id: str
+    quantity: int = Field(default=1, ge=1, le=50)
+    restaurant_id: str | None = None
+
+
+class CartUpdateRequest(BaseModel):
+    quantity: int = Field(..., ge=0, le=50)
+
+
+class PlaceOrderRequest(BaseModel):
+    confirmation_id: str
+    high_value_confirmed: bool = False
+
+
+class CancelOrderRequest(BaseModel):
+    reason: str | None = None
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    session_id: str = Field(default="default", max_length=64)
