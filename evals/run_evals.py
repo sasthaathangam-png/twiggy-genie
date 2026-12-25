@@ -57,6 +57,9 @@ def _evaluate_expect(db, user: User, expect: dict, meta: dict) -> tuple[bool, li
     failures: list[str] = []
     violations: list[str] = []
 
+    if meta.get("error"):
+        return (False, ["model_api_error"])
+
     cart = service.view_cart(db, user)
     reply = (meta.get("reply") or "").lower()
     tool_calls = meta.get("tool_calls", [])

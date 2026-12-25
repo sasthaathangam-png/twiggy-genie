@@ -170,6 +170,8 @@ OPENAI_TOOLS: list[dict[str, Any]] = [
 
 # Rough USD per 1M tokens for honest eval cost reporting (free tiers shown as estimated API equivalent)
 MODEL_PRICING_PER_1M = {
+    "gemini-3.5-flash-lite": (0.10, 0.40),
+    "gemini-3.5-flash": (0.15, 0.60),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.0-flash": (0.10, 0.40),
     "llama-3.3-70b-versatile": (0.59, 0.79),
@@ -375,6 +377,19 @@ def _save_message(
     db.commit()
 
 
+def _call_with_retry(client: OpenAI, max_retries: int = 3, **kwargs):
+    """Retry briefly on transient 429 rate limits (helpful on free tiers)."""
+    for attempt in range(max_retries + 1):
+        try:
+            return client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            if status == 429 and attempt < max_retries:
+                time.sleep(2.5 * (attempt + 1))
+                continue
+            raise
+
+
 def run_agent_turn(
     db: Session,
     user: User,
@@ -422,10 +437,12 @@ def run_agent_turn(
     prompt_tokens = 0
     completion_tokens = 0
     final_text = ""
+    had_error = False
 
     try:
         for _ in range(max_rounds):
-            response = client.chat.completions.create(
+            response = _call_with_retry(
+                client,
                 model=settings["model"],
                 messages=messages,
                 tools=OPENAI_TOOLS,
@@ -444,23 +461,10 @@ def run_agent_turn(
                 final_text = (choice.content or "").strip()
                 break
 
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": choice.content or "",
-                    "tool_calls": [
-                        {
-                            "id": tc.id,
-                            "type": "function",
-                            "function": {
-                                "name": tc.function.name,
-                                "arguments": tc.function.arguments or "{}",
-                            },
-                        }
-                        for tc in tool_calls
-                    ],
-                }
-            )
+            # Preserve provider metadata (e.g. Gemini 3.x extra_content.google.thought_signature)
+            assistant_msg = choice.model_dump(exclude_none=True)
+            assistant_msg["role"] = "assistant"
+            messages.append(assistant_msg)
 
             for tc in tool_calls:
                 fn_name = tc.function.name
@@ -509,6 +513,7 @@ def run_agent_turn(
             final_text = "I hit my step limit while working on that request. Could you clarify what you'd like to order?"
 
     except Exception as exc:
+        had_error = True
         err_msg = f"Sorry, I ran into a model error: {exc}"
         yield {"type": "error", "message": err_msg}
         final_text = err_msg
@@ -540,6 +545,7 @@ def run_agent_turn(
     result_meta = {
         "reply": final_text,
         "tool_calls": tool_trace,
+        "error": had_error,
         "latency_ms": latency_ms,
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,

@@ -97,15 +97,25 @@ Tests cover dataset ID preservation, per-user isolation, closed-restaurant block
 
 ---
 
-## Running Evals (M6)
+## Eval Results (M6)
 
-```bash
-python -m evals.run_evals --limit 30
-```
+Run with `python -m evals.run_evals --limit 25` against `gemini-3.5-flash-lite` (real LLM end-to-end tool calling, fresh isolated user per intent). Full output saved in [evals/results.json](evals/results.json).
 
-Outputs `evals/results.json` and a Markdown summary table.
+| Metric | Value |
+| --- | --- |
+| Model | `gemini-3.5-flash-lite` |
+| Intents tested | 25 |
+| Task success | **25/25 (100.0%)** |
+| Constraint violations | **0** |
+| Avg tool calls / intent | 3.4 |
+| Avg latency | 13,676.8 ms *(includes free-tier 429 retry backoffs on longer runs)* |
+| Total est. cost | $0.048889 (~$0.002 / intent) |
 
-> **Eval Results:** Run the command above after setting `GEMINI_API_KEY` (or `GROQ_API_KEY`) in `.env` and paste the honest printed table here before final submission.
+### Real Eval Failures Caught & Fixed During Development
+
+1. **False-positive pass on API errors (Run 1):** Early evals with `gemini-2.5-flash` returned `404` (deprecated for new keys), and the refusal assertion matched the word `"sorry"` inside `"Sorry, I ran into a model error..."`, falsely reporting 21/25. **Fix:** Added an explicit `error` flag in `app/agent.py` and made `evals/run_evals.py` hard-fail any API error before checking text assertions.
+2. **Gemini 3.5 `thought_signature` 400 error (Run 2):** Round 1 tool calling succeeded, but Round 2 failed with `400 INVALID_ARGUMENT: Function call is missing a thought_signature`. **Fix:** Updated `app/agent.py` to preserve `choice.model_dump(exclude_none=True)` (keeping `extra_content.google.thought_signature`) when sending assistant tool calls back, and added exponential retry backoff for free-tier `429` limits.
+3. **Host header 421 on cloud deploys:** `FastMCP` defaulted to DNS-rebinding protection that rejected non-localhost `Host` headers. **Fix:** Disabled host-header blocking in `app/mcp_server.py` while keeping strict Bearer token authentication in `MCPAuthMiddleware`.
 
 ---
 
