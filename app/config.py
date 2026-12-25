@@ -10,7 +10,10 @@ load_dotenv(BASE_DIR / ".env")
 
 DATA_DIR = BASE_DIR / "data" / "twiggy_genie_v1"
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'twiggy.db'}")
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'twiggy.db'}").strip().strip('"').strip("'")
+# Handle accidentally pasted "psql 'postgresql://...'" from Neon dashboard
+if DATABASE_URL.lower().startswith("psql "):
+    DATABASE_URL = DATABASE_URL[5:].strip().strip('"').strip("'")
 # Render/Heroku sometimes emit postgres:// which SQLAlchemy 2.x expects as postgresql+psycopg://
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
