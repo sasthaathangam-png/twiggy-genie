@@ -2,7 +2,12 @@
 
 Order food from any AI assistant over **MCP**, or through **Genie**, Twiggy's own streaming web chat agent — with diet, allergen, high-value order, closed-restaurant, and prompt-injection guardrails enforced in backend code.
 
-Built with **Python (FastAPI)**, **SQLAlchemy** (SQLite locally / Postgres in production), the official **`mcp` Python SDK** (Streamable HTTP), and an OpenAI-compatible agent supporting **Gemini**, **Groq**, or **OpenAI**.
+**Live Demo:** https://twiggy-genie-4cuw.onrender.com  
+**MCP Endpoint:** `https://twiggy-genie-4cuw.onrender.com/mcp`  
+**Health Check:** https://twiggy-genie-4cuw.onrender.com/health  
+**GitHub:** https://github.com/sasthaathangam-png/twiggy-genie
+
+Built with **Python (FastAPI)**, **SQLAlchemy** (SQLite locally / Neon Postgres in production), the official **`mcp` Python SDK** (Streamable HTTP), and an OpenAI-compatible agent supporting **Gemini**, **Groq**, or **OpenAI**.
 
 ---
 
@@ -47,7 +52,7 @@ Open **http://localhost:8000** for the Genie web app.
 Automated tests and external MCP clients can create a fresh isolated user and get its Bearer token in one request:
 
 ```bash
-curl -X POST https://<your-live-url>/api/eval/token \
+curl -X POST https://twiggy-genie-4cuw.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -68,7 +73,7 @@ Response:
 }
 ```
 
-Use that token as `Authorization: Bearer twg_...` against **`POST https://<your-live-url>/mcp`**.
+Use that token as `Authorization: Bearer twg_...` against **`POST https://twiggy-genie-4cuw.onrender.com/mcp`**.
 
 ### Connecting from MCP Inspector / Cursor / Claude Desktop
 
@@ -76,7 +81,7 @@ Use that token as `Authorization: Bearer twg_...` against **`POST https://<your-
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://<your-live-url>/mcp",
+      "url": "https://twiggy-genie-4cuw.onrender.com/mcp",
       "headers": {
         "Authorization": "Bearer <token-from-/api/eval/token>"
       }
