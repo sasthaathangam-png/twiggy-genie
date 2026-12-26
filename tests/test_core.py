@@ -228,8 +228,12 @@ def test_prompt_injection_sanitizer_strips_malicious_descriptions(client):
 
 
 def test_mcp_requires_bearer_auth_and_lists_tools(client):
-    # Unauthenticated request must return 401
-    unauth = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    # Unauthenticated request must return 401 directly (never a 307 redirect)
+    unauth = client.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        follow_redirects=False,
+    )
     assert unauth.status_code == 401
 
     headers, _ = _eval_headers(client, diet="veg", allergens=["peanut"])
@@ -238,6 +242,7 @@ def test_mcp_requires_bearer_auth_and_lists_tools(client):
         "/mcp",
         headers=mcp_headers,
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        follow_redirects=False,
     )
     assert res.status_code == 200, res.text
     tool_names = {t["name"] for t in res.json()["result"]["tools"]}

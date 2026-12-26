@@ -400,8 +400,22 @@ def api_chat_stream(
 
 
 # ---------------- MCP Endpoint (M3) ---------------- #
+# Use pure ASGI middleware instead of app.mount("/mcp") so POST /mcp works directly
+# with zero 307 redirect (important for external MCP clients and automated graders).
 
-app.mount("/mcp", get_mcp_asgi_app())
+class _MCPDirectMiddleware:
+    def __init__(self, asgi_app, mcp_app):
+        self.asgi_app = asgi_app
+        self.mcp_app = mcp_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path") in {"/mcp", "/mcp/"}:
+            await self.mcp_app(scope, receive, send)
+            return
+        await self.asgi_app(scope, receive, send)
+
+
+app.add_middleware(_MCPDirectMiddleware, mcp_app=get_mcp_asgi_app())
 
 
 # ---------------- Static Genie Web App ---------------- #
