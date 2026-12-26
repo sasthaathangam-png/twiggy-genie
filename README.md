@@ -132,4 +132,29 @@ Run with `python -m evals.run_evals --limit 25` against `gemini-3.5-flash-lite` 
 4. Set environment variables: `DATABASE_URL`, `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`.
 5. Keep the service awake/healthy until the evaluation window closes (`31 Jan`).
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for system design, confirmation ID rationale, and ask-vs-act rules.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for system design, data model, trade-offs, confirmation ID rationale, and ask-vs-act rules.
+
+---
+
+## Feature Status
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| M1 Auth & Profile | Done | Signup/login, PBKDF2 passwords, SHA-256 hashed bearer tokens, per-user isolation |
+| M2 Commerce API | Done | 120 restaurants & 3,000 dishes, filters, haversine ETA, closed-restaurant block, order lifecycle simulator |
+| M3 Remote MCP Server (`/mcp`) | Done | Stateless Streamable HTTP, Bearer auth, no `307` redirect, all 8 required tools + 2 helpers |
+| M4 Genie Agent | Done | Multi-turn edits, one clarifying question when vague, preview + confirmation before placing |
+| M5 Code-level Guardrails | Done | Allergen aliases, diet enforcement, `confirmation_id` + `cart_hash`, >₹2,000 double confirm, injection sanitizer |
+| M6 Evals | Done | `evals/run_evals.py` — 25/25 (100.0%), 0 violations on `gemini-3.5-flash-lite` |
+| G1 Streaming + Tool Trace | Done | SSE streaming chat with collapsible tool-call cards |
+| G2 Preference Memory | Done | Past orders via `get_past_orders` injected into agent context |
+| G3 Live Order Tracking | Done | SSE `/api/orders/{id}/stream` driven by deterministic time-based simulator |
+| Bonus | Done | Hinglish support, Web Speech API voice input/output, time-of-day greetings |
+
+---
+
+## AI Usage Log
+
+As permitted by the Round 2 guidelines, I used an AI coding assistant (**Antigravity**) to accelerate scaffolding, debugging, and documentation while reviewing and testing every module:
+- **Used AI for:** Initial FastAPI/SQLAlchemy boilerplate, CSS layout, debugging Gemini 3.5 `thought_signature` (`400`) and FastMCP cloud host (`421`) / Starlette `/mcp` (`307`) issues, and structuring pytest + eval assertions.
+- **Manually verified & owned:** Dataset integrity (`R001`–`R120`, `D0001`–`D3000`, closed & injected restaurants), Neon Postgres + Render deployment, live end-to-end `/api/eval/token` + `/mcp` checks, and git commit history.

@@ -48,3 +48,24 @@ A prompt alone can be overridden by prompt injections inside restaurant descript
 
 ### 5. Time-Based Order Lifecycle Simulator (`app/simulator.py`)
 Stages progress `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` every `SIM_STEP_SECONDS` (default 15s) computed deterministically from `order.created_at`. Even if a free-tier host sleeps or restarts, order tracking never gets stuck in an old stage. Active orders push updates to the web UI via SSE (`/api/orders/{id}/stream`).
+
+## Data Model
+
+| Table | Purpose | Key Columns |
+| --- | --- | --- |
+| `users` | Account + guardrail profile | `id`, `email`, `password_hash`, `diet`, `allergens_json`, `city`, `address`, `lat`, `lng`, `default_budget` |
+| `auth_tokens` | Hashed bearer tokens | `token_hash` (SHA-256), `user_id`, `expires_at` |
+| `restaurants` | Seeded catalogue (`R001`–`R120`) | `id`, `name`, `city`, `cuisine`, `description`, `lat`, `lng`, `rating`, `is_open` |
+| `dishes` | Seeded menu items (`D0001`–`D3000`) | `id`, `restaurant_id`, `name`, `veg_type`, `jain_friendly`, `spice_level`, `allergens_json`, `price`, `prep_minutes` |
+| `cart_items` | Per-user active cart | `user_id`, `dish_id` (unique pair), `quantity` |
+| `confirmation_tokens` | Single-use checkout tokens | `id` (`cfm_...`), `user_id`, `cart_hash`, `total_amount`, `requires_high_value_confirm`, `expires_at`, `used_at` |
+| `orders` / `order_items` | Placed orders & snapshots | `id` (`ORD-...`), `user_id`, `status`, `delivery_address`, `total_amount`, `eta_minutes`, `created_at` |
+| `chat_messages` | Multi-turn Genie history | `user_id`, `session_id`, `role`, `content`, `tool_calls_json` |
+
+## Trade-offs
+
+- **Single FastAPI service (UI + API + MCP) vs. separate frontend/backend deploys:** Serving static HTML/JS directly from FastAPI eliminated Node build steps, CORS bugs, and split-host failures while keeping cold starts fast on Render's free tier. Trade-off: less rich client-side state tooling than a full React/Next.js SPA.
+- **Stateless Streamable HTTP (`FastMCP`) vs. stateful MCP sessions:** Stateless mode avoids broken session IDs across server restarts and parallel automated tests. Trade-off: slightly less server-pushed MCP notification capability compared to persistent sessions.
+- **Time-based simulator vs. background worker/Redis queue:** Computing order stage from `created_at` means zero extra infrastructure and crash-safe tracking on free hosting. Trade-off: fixed stage intervals rather than event-driven kitchen updates.
+- **SQLite locally + Neon Postgres in production:** Same SQLAlchemy models run offline in pytest in seconds and scale to persistent Postgres in production.
+- **OpenAI-compatible client for Gemini/Groq/OpenAI:** Switching LLM providers requires changing only env vars (`LLM_PROVIDER`). Trade-off: requires preserving provider-specific fields such as Gemini 3.5's `extra_content.google.thought_signature` on tool-call round trips.
